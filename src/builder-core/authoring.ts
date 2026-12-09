@@ -56,6 +56,7 @@ function compileTree(root: NodeSpec, prefix: string): { nodes: Record<string, No
       ...(spec.bindings ? { bindings: spec.bindings } : {}),
       ...(spec.states ? { states: spec.states } : {}),
       ...(spec.on ? { on: spec.on } : {}),
+      ...(spec.label ? { label: spec.label } : {}),
     }
     return id
   }
@@ -90,6 +91,11 @@ export interface NodeSpec {
   on?: Interaction[]
   /** A local name other nodes' interactions can target. Not stored. */
   ref?: string
+  /**
+   * What the builder's section list calls this band (28 Nov 2026). Without it
+   * a band of feeds is named "List", "List 2", which tells a person nothing.
+   */
+  label?: string
 }
 
 /** Author a node: `el("box", { styleIds:["wrap"] }, el("text", { props:{text:"hi"} }))`. */
