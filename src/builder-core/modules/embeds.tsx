@@ -370,12 +370,28 @@ const Search: ModuleDefinition = {
               { className: SEARCH_BUTTON_CLASSES, type: "submit" },
               str(p.props.buttonLabel)
             )
-          : createElement("button", {
-              className: SEARCH_ICON_BUTTON_CLASSES,
-              type: "submit",
-              "aria-label": "Search",
-              dangerouslySetInnerHTML: { __html: iconSvg("search") ?? "" },
-            })
+          : createElement(
+              "button",
+              {
+                className: SEARCH_ICON_BUTTON_CLASSES,
+                type: "submit",
+                "aria-label": "Search",
+              },
+              /**
+               * Every shipped glyph draws at 100% of its box, so it needs a box.
+               * Injected bare into the button it had none and filled all 44px
+               * of it (10 Dec 2026).
+               *
+               * A sized span around it, which is how `glyph` in brand.tsx and
+               * commerce.tsx already does this — the same rule, so the same
+               * shape, rather than a third way of writing it.
+               */
+              createElement("span", {
+                className: "inline-flex h-5 w-5",
+                "aria-hidden": "true",
+                dangerouslySetInnerHTML: { __html: iconSvg("search") ?? "" },
+              })
+            )
       )
     )
   },
