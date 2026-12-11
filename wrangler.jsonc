@@ -2,7 +2,21 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "brandsapp-builder",
   "compatibility_date": "2025-05-01",
-  "compatibility_flags": ["nodejs_compat"],
+  // global_fetch_strictly_public (11 Dec 2026): the builder fetches each brand at
+  // https://<slug>.brandsapp.io, which is in this Worker's OWN zone. Without the
+  // flag a same-zone fetch skips Worker routes and goes to the origin, and
+  // *.brandsapp.io has no origin, so every page load was a 522 and the editor
+  // opened empty. With it, the fetch is routed like any visitor's request.
+  //
+  // The platform fixes the same 522 a different way: a dispatch-namespace
+  // binding (brandsapp-main-repo apps/web and workers/cron, binding "TENANTS")
+  // that addresses a tenant script directly. Deliberately NOT that here. A
+  // namespace binding would hand the builder every tenant in the fleet, and the
+  // builder is the one Worker that holds no accounts — all it carries is a
+  // signed grant naming one brand. Going out the public way keeps it to exactly
+  // what that brand's own /api/builder/* endpoints allow its service token,
+  // which is the whole reason this repo can deploy on its own.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist/client",

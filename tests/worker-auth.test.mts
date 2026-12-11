@@ -298,5 +298,23 @@ await test("the Worker runs before the app for its own routes (sign-in is a navi
   }
 })
 
+await test("the brand's own address is reachable from inside this Worker", async () => {
+  // `https://<slug>.brandsapp.io` is in this Worker's OWN zone, and a same-zone
+  // fetch without this flag skips Worker routes and goes looking for an origin
+  // that *.brandsapp.io does not have: every tenant call answered 522 and the
+  // editor opened with nothing in it. Cloudflare's own 522 page names this flag
+  // as the fix. No code can stand in for it and nothing fails at build time if
+  // it goes missing, so it is asserted here instead of being rediscovered on a
+  // live page.
+  const { readFileSync } = await import("node:fs")
+  const cfg = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8")
+  const flags = /"compatibility_flags"\s*:\s*\[([^\]]*)\]/.exec(cfg)
+  assert.ok(flags, "wrangler.jsonc has no compatibility_flags")
+  assert.ok(
+    flags![1]!.includes('"global_fetch_strictly_public"'),
+    "a tenant fetch leaves this Worker for an origin that does not exist",
+  )
+})
+
 globalThis.fetch = realFetch
 console.log(`\n${passed} passed`)
