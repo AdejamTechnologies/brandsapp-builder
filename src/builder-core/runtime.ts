@@ -155,7 +155,12 @@ export const BUILDER_RUNTIME = `(function(){
       /* Past the breakpoint the bar is a row again and NO mode applies: a
          desktop menu must never be a fixed drawer. Mirrors the resize reset in
          initNavbar, which clears the inline display for the same reason. */
-      +'@media (min-width:1px){[data-bapp-navbar][data-desktop] [data-bapp-nav-menu]{position:static;inset:auto;width:auto;min-width:0;transform:none;opacity:1;overflow:visible}}'
+      /* 11 Dec 2026: the selector repeats [data-desktop] and [data-nav-mobile]
+         so it outweighs the closed-drawer rules above
+         ([data-nav-mobile="drawer-left"]:not([data-open]) is four attributes;
+         the old three-attribute rule lost, and a drawer-mode menu stayed
+         translated off-screen on desktop -- found on Yisha's header). */
+      +'@media (min-width:1px){[data-bapp-navbar][data-desktop][data-desktop][data-nav-mobile] [data-bapp-nav-menu]{position:static;inset:auto;width:auto;min-width:0;transform:none;opacity:1;overflow:visible}}'
       /* (No backticks anywhere in this file -- they end the template literal.) */
       +'@media (prefers-reduced-motion: reduce){.bapp-acc-panel,.bapp-chev,.bapp-navtoggle span,[data-bapp-navbar],[data-bapp-navbar] [data-bapp-nav-menu]{transition:none!important}}';
     var s=DOC.createElement('style'); s.id='bapp-runtime-css'; s.textContent=css;

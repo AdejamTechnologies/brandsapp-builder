@@ -40,6 +40,9 @@ export const FONTS: Record<string, FontDef> = {
   Inter: { family: "Inter", google: "Inter:wght@400;500;600;700;800;900" },
   "DM Sans": { family: "DM Sans", google: "DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700" },
   Poppins: { family: "Poppins", google: "Poppins:wght@400;500;600;700;800" },
+  // Jost (11 Dec 2026): Yisha Luxuries' approved design is set in it, light
+  // weight throughout, so 300 loads too.
+  Jost: { family: "Jost", google: "Jost:wght@300;400;500;600" },
   Montserrat: { family: "Montserrat", google: "Montserrat:wght@400;500;600;700;800" },
   "Space Grotesk": { family: "Space Grotesk", google: "Space+Grotesk:wght@400;500;600;700" },
   "Plus Jakarta Sans": { family: "Plus Jakarta Sans", google: "Plus+Jakarta+Sans:wght@400;500;600;700;800" },
