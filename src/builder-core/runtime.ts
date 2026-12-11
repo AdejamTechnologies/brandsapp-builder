@@ -361,7 +361,10 @@ export const BUILDER_RUNTIME = `(function(){
         form.appendChild(note);
       }
       function hide(el){ if(el)el.style.display='none' }
-      function show(el,text){ if(!el)return; if(text)el.textContent=text; el.style.display='' }
+      /* 11 Dec 2026: a designed message box is usually hidden by a class
+         (hidden), which clearing the inline style never undid, so neither the
+         success nor the error box ever appeared. Force it visible if needed. */
+      function show(el,text){ if(!el)return; if(text)el.textContent=text; el.hidden=false; el.style.display=''; if(getComputedStyle(el).display==='none')el.style.display='block'; el.setAttribute('role',el===okBox?'status':'alert') }
       hide(okBox); hide(errBox); if(note)note.textContent='';
 
       /* 11 Dec 2026: check before sending, and say exactly what is missing.
