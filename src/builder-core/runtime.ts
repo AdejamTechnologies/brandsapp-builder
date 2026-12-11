@@ -336,6 +336,9 @@ export const BUILDER_RUNTIME = `(function(){
      away to a bare JSON response. Without JS the form still posts natively (the
      endpoint accepts urlencoded too), so this is enhancement, not a dependency. */
   function initForm(form){
+    /* 11 Dec 2026: our own check below names every missing field at once, in
+       the page's style, instead of the browser's one-at-a-time bubbles. */
+    form.noValidate=true;
     form.addEventListener('submit',function(e){
       e.preventDefault();
       if(form.__busy)return;
@@ -361,13 +364,78 @@ export const BUILDER_RUNTIME = `(function(){
       function show(el,text){ if(!el)return; if(text)el.textContent=text; el.style.display='' }
       hide(okBox); hide(errBox); if(note)note.textContent='';
 
+      /* 11 Dec 2026: check before sending, and say exactly what is missing.
+         Fields marked required, plus name and message (the endpoint refuses
+         either empty), are named in the message and outlined until fixed.
+         A human check on the form must be done first, too. */
+      function fail(msg){
+        show(errBox,errBox&&errBox.getAttribute('data-keep-text')?null:msg);
+        if(note){ note.style.color='#dc2626'; note.textContent=msg }
+        var live=note||errBox; if(live){ live.setAttribute('role','alert') }
+      }
+      function labelOf(el){
+        var t='';
+        if(el.id){ var l=form.querySelector('label[for="'+el.id+'"]'); if(l)t=l.textContent }
+        if(!t){ var pl=el.closest('label'); if(pl)t=pl.textContent }
+        t=(t||el.getAttribute('aria-label')||el.getAttribute('placeholder')||el.name||'').replace(/[*:]/g,'').trim();
+        return t;
+      }
+      /* A tick is not a value: el.value reads 'on' (or the option's own
+         value) whether or not the control is checked, so the text test below
+         passes an untouched box. noValidate above means nothing else is
+         watching it, and the forms module ships 'required' on checkbox and
+         radio with "I agree" as the checkbox's default label — the ordinary
+         consent box, which must not be submittable unticked. */
+      function groupChecked(el){
+        var set=form.querySelectorAll('input[type=radio]');
+        for(var i=0;i<set.length;i++) if(set[i].name===el.name&&set[i].checked) return true;
+        return false;
+      }
+      var missing=[], firstBad=null, seenGroup={};
+      [].slice.call(form.querySelectorAll('input,textarea,select')).forEach(function(el){
+        if(el.type==='hidden'||el.type==='submit'||el.type==='button'||el.type==='reset'||el.disabled)return;
+        var must=el.required||el.name==='name'||el.name==='message';
+        var ticky=el.type==='checkbox'||el.type==='radio', bad;
+        if(ticky){
+          if(!must)return;
+          if(el.type==='radio'&&el.name){
+            if(seenGroup[el.name])return;  /* one message per group, not one per option */
+            seenGroup[el.name]=1;
+            bad=!groupChecked(el);
+          } else bad=!el.checked;
+        } else {
+          bad=(must&&!String(el.value||'').trim())||(el.type==='email'&&el.value&&el.validity&&!el.validity.valid);
+        }
+        if(bad){
+          missing.push(labelOf(el)||'a required field');
+          el.setAttribute('aria-invalid','true');
+          el.style.outline='1px solid #dc2626'; el.style.outlineOffset='1px';
+          if(!firstBad)firstBad=el;
+          /* A radio clears when ANY option in the form is picked — the change
+             fires on the sibling, not on the one marked. */
+          if(!el.__bappClear){ el.__bappClear=1;
+            (el.type==='radio'?form:el).addEventListener(ticky?'change':'input',function(){ el.removeAttribute('aria-invalid'); el.style.outline=''; el.style.outlineOffset='' }) }
+        }
+      });
+      if(missing.length){
+        fail('Please fill in: '+missing.join(', ')+'.');
+        if(firstBad)try{ firstBad.focus() }catch(_){}
+        return;
+      }
+      /* Only when the check is really on the page (it is added only when the
+         platform has a key, and its script loaded). */
+      if(form.querySelector('.cf-turnstile')&&window.turnstile){
+        var tok=form.querySelector('[name="cf-turnstile-response"]');
+        if(!tok||!tok.value){ fail('Please complete the human check before sending.'); return }
+      }
+
       form.__busy=1; if(btn){ btn.disabled=true; btn.textContent=waiting }
       fetch(action,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)})
         .then(function(r){ return r.json().catch(function(){ return {} }).then(function(j){ return {ok:r.ok,j:j} }) })
         .then(function(res){
           if(res.ok){
             show(okBox);
-            if(note){ note.style.color='hsl(var(--bc, 215 28% 17%))'; note.textContent=form.getAttribute('data-success')||'Thanks \u2014 we will be in touch.' }
+            if(note){ note.style.color='#15803d'; note.setAttribute('role','status'); note.textContent=form.getAttribute('data-success')||'Thanks \u2014 your message has been sent. We will be in touch.' }
             form.reset();
             /* Redirect AFTER the success state is on screen, so a fast network
                doesn't make the confirmation flash past unread. */
