@@ -1174,12 +1174,41 @@ export const BUILDER_RUNTIME = `(function(){
     var counters=[].slice.call(scope.querySelectorAll('[data-bapp-cart],[data-bapp-saved]'));
     var monies=[].slice.call(scope.querySelectorAll('[data-bapp-currency]'));
     if(!accounts.length&&!counters.length&&!monies.length)return;
-    if(DOC.__bappVisitor)return; DOC.__bappVisitor=1;
+    /* 16 Dec 2026: ONE request per page, shared by every part that asks. This
+       used to be a once-per-document flag, so a header the app drew later
+       (the brand's frame around its shop and pages, site-band.tsx) found the
+       flag set and its cart badge never filled. Each call now fills its own
+       scope from the same answer; already-filled parts are left alone. */
+    accounts=accounts.filter(function(el){ if(el.__bappVis)return false; el.__bappVis=1; return true });
+    counters=counters.filter(function(el){ if(el.__bappVis)return false; el.__bappVis=1; return true });
+    monies=monies.filter(function(el){ if(el.__bappVis)return false; el.__bappVis=1; return true });
+    if(!accounts.length&&!counters.length&&!monies.length)return;
 
     function store(k){ try{ return localStorage.getItem(k)||'' }catch(e){ return '' } }
-    var q=[];
-    var cartTok=store('cartSessionToken'); if(cartTok)q.push('cart='+encodeURIComponent(cartTok));
-    var wishTok=store('bapp_wish'); if(wishTok)q.push('saved='+encodeURIComponent(wishTok));
+    function ask(){
+      var q=[];
+      var cartTok=store('cartSessionToken'); if(cartTok)q.push('cart='+encodeURIComponent(cartTok));
+      var wishTok=store('bapp_wish'); if(wishTok)q.push('saved='+encodeURIComponent(wishTok));
+      return fetch('/api/public/visitor'+(q.length?'?'+q.join('&'):''),{headers:{accept:'application/json'}})
+        .then(function(r){ return r.ok?r.json():null })
+        .catch(function(){ return null });
+    }
+    if(!DOC.__bappVisitorAsk)DOC.__bappVisitorAsk=ask();
+    /* The shop says when the basket changed ('cart-updated', the same event the
+       app's own dock listens for): every cart and saved badge on the page is
+       counted again, so the designed header keeps step with the cart. */
+    if(!DOC.__bappVisitorLive){
+      DOC.__bappVisitorLive=1;
+      window.addEventListener('cart-updated',function(){
+        DOC.__bappVisitorAsk=ask();
+        DOC.__bappVisitorAsk.then(function(d){
+          if(!d)return;
+          [].slice.call(DOC.querySelectorAll('[data-bapp-cart],[data-bapp-saved]')).forEach(function(el){
+            count(el,el.hasAttribute('data-bapp-cart')?d.cart:d.saved);
+          });
+        });
+      });
+    }
 
     /* The currency chips do not wait for the network: the choice is already in
        this browser, and a chip that lights up a second late looks broken. */
@@ -1284,8 +1313,7 @@ export const BUILDER_RUNTIME = `(function(){
       menu.appendChild(out);
     }
 
-    fetch('/api/public/visitor'+(q.length?'?'+q.join('&'):''),{headers:{accept:'application/json'}})
-      .then(function(r){ return r.ok?r.json():null })
+    DOC.__bappVisitorAsk
       .then(function(d){
         if(!d)return;
         accounts.forEach(function(el){ fillAccount(el,d) });

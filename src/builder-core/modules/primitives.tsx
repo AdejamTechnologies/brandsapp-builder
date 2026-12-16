@@ -16,6 +16,7 @@ import { ADVANCED_DEFAULTS, ADVANCED_SCHEMA, rootAttrs, truthyProp } from "../ad
 import { iconSvg } from "../icons"
 import { LINK_DEFAULTS, LINK_SCHEMA, linkAttrs, resolveHref } from "../link"
 import type { ModuleDefinition, ModuleRenderProps } from "../registry"
+import { responsiveImage } from "../../media/thumb"
 
 /**
  * Button variants, in shadcn's vocabulary so the naming is familiar. Each maps to
@@ -360,7 +361,18 @@ const Image: ModuleDefinition = {
       // `disableResponsive` simply refuses to emit even that, hiDpi or not.
       ...(truthyProp(p.props.hiDpi) && !truthyProp(p.props.disableResponsive) && src
         ? { srcSet: `${src} 2x` }
-        : {}),
+        : // Our own uploads get the stored smaller copies (14 Dec 2026): a
+          // logo set to 120px no longer downloads the 2560px original. Sized
+          // by the block's own width when it has one, else the screen.
+          !truthyProp(p.props.disableResponsive)
+          ? (() => {
+              const r = responsiveImage(
+                src,
+                width !== undefined ? `${width}px` : "100vw"
+              )
+              return r.srcSet ? { srcSet: r.srcSet, sizes: r.sizes } : {}
+            })()
+          : {}),
       ...(width !== undefined ? { width } : {}),
       ...(height !== undefined ? { height } : {}),
       loading,

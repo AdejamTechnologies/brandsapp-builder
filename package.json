@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx tests/boot.test.mts && tsx tests/grant.test.mts && tsx tests/worker-auth.test.mts && tsx tests/page-id.test.mts",
     "cf-typegen": "wrangler types",
-    "sync:builder-core": "rm -rf src/builder-core && cp -R ../brandsapp-multitenant/lib/builder-core src/builder-core && cp VENDORED.builder-core.md src/builder-core/VENDORED.md"
+    "sync:builder-core": "rm -rf src/builder-core src/media && cp -R ../brandsapp-multitenant/lib/builder-core src/builder-core && mkdir -p src/media && cp ../brandsapp-multitenant/lib/media/thumb.ts ../brandsapp-multitenant/lib/media/derived.ts src/media/ && cp VENDORED.builder-core.md src/builder-core/VENDORED.md && cp VENDORED.builder-core.md src/media/VENDORED.md"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
