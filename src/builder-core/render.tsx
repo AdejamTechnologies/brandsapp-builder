@@ -264,9 +264,51 @@ function effectiveNode(node: Node, bp: string | null): Node {
   }
 }
 
+/**
+ * An image's words when its author left them blank (17 Dec 2026).
+ *
+ * Yisha's homepage had 18 images with no alt text: every product photo in its
+ * product grids, and its logo twice. Both cases already know what the picture
+ * is. A photo whose address comes from a listed item (a product in a loop) is
+ * a picture OF that item, so it takes the item's name. The brand's own logo is
+ * the brand. Anything the author marked decorative, or wrote words for, is left
+ * exactly as it is.
+ */
+function fallbackAlt(
+  def: ModuleDefinition,
+  node: Node,
+  bound: Record<string, unknown>,
+  data: DataContext
+): string | null {
+  if (def.name !== "image") return null
+  if (typeof bound.alt === "string" && bound.alt.trim()) return null
+  if (bound.altMode === "decorative") return null
+  const srcBinding = node.bindings?.src
+  if (srcBinding && (srcBinding.source === "item" || srcBinding.source === "parentItem")) {
+    const frame =
+      srcBinding.source === "item"
+        ? data.entryStack[data.entryStack.length - 1]
+        : data.entryStack[data.entryStack.length - 2]
+    for (const k of ["name", "title", "label"]) {
+      const v = frame?.[k]
+      if (typeof v === "string" && v.trim()) return v.trim()
+    }
+  }
+  const site = data.site ?? {}
+  const src = typeof bound.src === "string" ? bound.src : ""
+  const logo = [site.logo, site.logoUrl].find((v) => typeof v === "string" && v)
+  if (src && logo && src === logo) {
+    const name = [site.name, site.tenantName].find((v) => typeof v === "string" && v)
+    if (typeof name === "string") return name
+  }
+  return null
+}
+
 function resolveProps(node: Node, def: ModuleDefinition, data: DataContext): Record<string, unknown> {
   const merged = { ...def.defaults, ...node.props }
   const bound = applyBindings(merged, node.bindings, data)
+  const alt = fallbackAlt(def, node, bound, data)
+  if (alt) bound.alt = alt
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(bound)) {
     out[k] = escapeByControl(v, def.schema[k]?.type)
